@@ -6,11 +6,20 @@ async function fetchQueue() {
     // Queue state is held by background.js, which receives it only via Mercure `queue_state` events
     await chrome.runtime.sendMessage({ type: "SYNC_QUEUE" });
     const state = await chrome.runtime.sendMessage({ type: "GET_QUEUE_STATE" });
-    return { tasks: state.links, total_remaining: state.pending_count + state.processing_count };
+    return toQueueData(state);
   } catch {
     return null;
   }
 }
+
+function toQueueData(state) {
+  return { tasks: state.links || [], total_remaining: state.pending_count + state.processing_count };
+}
+
+// The snapshot requested by SYNC_QUEUE arrives later over Mercure: re-render on every push
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg.type === "QUEUE_STATE") renderQueue(toQueueData(msg.state));
+});
 
 
 function renderQueue(queueData) {

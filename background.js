@@ -6,6 +6,7 @@ let mercureConfig = null;
 let mercureRefreshTimer = null;
 let mercureConnecting = false;
 // Queue state is received only via Mercure `queue_state` events
+let queueSyncDebounce;
 let queueState = { links: [], total: 0, pending_count: 0, processing_count: 0, failed_count: 0 };
 
 // ─── Captcha / block detection ────────────────────────────────────────────
@@ -731,6 +732,11 @@ async function connectMercure() {
       const data = JSON.parse(e.data);
       if (data.type === "extension_task") {
         enqueueTask({ task_id: data.task_id, url: data.url, title: data.title });
+      } else if (data.type === "queue_updated") {
+        // An item changed: ask for a fresh snapshot (answered as queue_state, no loop).
+        // Debounced: clearing the queue emits one queue_updated per removed item.
+        clearTimeout(queueSyncDebounce);
+        queueSyncDebounce = setTimeout(requestQueueSync, 300);
       } else if (data.type === "queue_state") {
         queueState = {
           links: data.links,
