@@ -1,16 +1,20 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import { resolve } from 'path'
-import { resolveConfig } from '../build/config.mjs'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'path';
+import { resolveConfig } from '../build/config.mjs';
 
 // EXT_MODE is set by extension/build/build.mjs; defaults to development for `npm run dev`.
-const { apiBase } = resolveConfig(process.env.EXT_MODE || 'development')
+const { apiBase, sentryDsn, sentryEnvironment } = resolveConfig(
+  process.env.EXT_MODE || 'development',
+);
 
 export default defineConfig({
   plugins: [react()],
-  base: './',   // relative paths — critical for Chrome extensions
+  base: './', // relative paths — critical for Chrome extensions
   define: {
     __API_BASE__: JSON.stringify(apiBase),
+    __SENTRY_DSN__: JSON.stringify(sentryDsn),
+    __SENTRY_ENVIRONMENT__: JSON.stringify(sentryEnvironment),
   },
   build: {
     outDir: '../dist/popup',
@@ -24,4 +28,4 @@ export default defineConfig({
       },
     },
   },
-})
+});

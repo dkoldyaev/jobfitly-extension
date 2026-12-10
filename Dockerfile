@@ -7,6 +7,9 @@ WORKDIR /app
 
 ARG APP_URL=http://localhost:8000
 ENV APP_URL=${APP_URL}
+# Sentry project of the extension; empty builds it without error reporting
+ARG EXTENSION_SENTRY_DSN=
+ENV EXTENSION_SENTRY_DSN=${EXTENSION_SENTRY_DSN}
 
 RUN apk add --no-cache zip
 COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./

@@ -64,5 +64,9 @@ export function resolveConfig(mode = process.env.EXT_MODE || 'development') {
     // unpacked extension ID to the published one. Dev builds only — the store
     // rejects manifests containing "key".
     extensionKey: mode === 'development' ? env.EXTENSION_KEY || null : null,
+    // Sentry project of the extension (its DSN ships inside the extension, so it is public by design);
+    // empty disables reporting. Events are told apart by the build mode.
+    sentryDsn: env.EXTENSION_SENTRY_DSN || null,
+    sentryEnvironment: mode,
   }
 }

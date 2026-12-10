@@ -27,6 +27,7 @@ import {
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { exceptionText, msg, responseErrorText, taskErrorText } from '../../messages.js';
+import { captureError } from './sentry.js';
 
 /** An error whose message is meant for the user; `technical` is what gets logged. */
 class UserText extends Error {
@@ -461,13 +462,16 @@ export default function Popup() {
         setAddMsg('');
       }, 4000);
     } catch (e) {
-      // The technical reason goes to the server log (Sentry); the user sees plain words
+      // The technical reason goes to Sentry (a bug from here, with its stack; the rest through the service
+      // worker); the user sees plain words
       const technical = e instanceof UserText ? e.technical : `${e?.name}: ${e?.message}`;
+      const reported = !(e instanceof UserText) && captureError(e);
       chrome.runtime
         .sendMessage({
           type: 'REMOTE_LOG',
           level: 'error',
           message: `popup add failed: ${technical}`,
+          reported,
         })
         .catch(() => {});
       setAddState('error');
