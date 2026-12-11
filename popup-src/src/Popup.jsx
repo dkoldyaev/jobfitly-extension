@@ -524,7 +524,7 @@ export default function Popup() {
             color={prefersDark ? 'text.primary' : '#fff'}
             lineHeight={1.2}
           >
-            💼 Job Tracker
+            💼 Jobfitly
           </Typography>
           <Box flex={1} />
           <Tooltip title="Refresh">

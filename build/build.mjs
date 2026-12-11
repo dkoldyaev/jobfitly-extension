@@ -96,7 +96,7 @@ if (config.mode === 'development') {
 
 // 6. Store package
 if (shouldZip) {
-  const zipName = `job-tracker-extension-${manifest.version}${config.mode === 'production' ? '' : `-${config.mode}`}.zip`
+  const zipName = `jobfitly-extension-${manifest.version}${config.mode === 'production' ? '' : `-${config.mode}`}.zip`
   const zipPath = path.join(EXTENSION_DIR, zipName)
   fs.rmSync(zipPath, { force: true })
   run('zip', ['-r', '-X', '-q', zipPath, '.'], { cwd: DIST_DIR })

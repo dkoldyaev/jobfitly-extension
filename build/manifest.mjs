@@ -47,9 +47,9 @@ function getParserPermissions() {
 export function buildManifest(config) {
   const manifest = {
     manifest_version: 3,
-    name: config.mode === 'development' ? 'Job Tracker Extractor (dev)' : 'Job Tracker Extractor',
+    name: config.mode === 'development' ? 'Jobfitly (dev)' : 'Jobfitly',
     version,
-    description: 'Parse job vacancies and sync with Job Tracker.',
+    description: 'Save job vacancies to Jobfitly in one click.',
     permissions: [
       'activeTab',
       'scripting',
@@ -72,7 +72,7 @@ export function buildManifest(config) {
     },
     action: {
       default_popup: 'popup/index.html',
-      default_title: 'Add to Job Tracker',
+      default_title: 'Add to Jobfitly',
     },
     externally_connectable: {
       matches: webAppMatches(config),

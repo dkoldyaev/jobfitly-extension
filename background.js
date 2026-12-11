@@ -201,7 +201,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         body: JSON.stringify({ url }),
       });
       if (res.ok) {
-        notify("Job Tracker", msg("added_to_queue", { what: url.slice(0, 70) }));
+        notify("Jobfitly", msg("added_to_queue", { what: url.slice(0, 70) }));
       } else {
         // The server's detail is technical: it goes to the log, the user gets plain words
         await logError(`add_link failed with HTTP ${res.status}: ${(await res.clone().text().catch(() => "")).slice(0, 300)}`);
@@ -242,7 +242,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         body: JSON.stringify(result.data),
       });
       if (res.ok) {
-        notify("Job Tracker", msg("added", { what: tab.title?.slice(0, 60) || tab.url.slice(0, 60) }));
+        notify("Jobfitly", msg("added", { what: tab.title?.slice(0, 60) || tab.url.slice(0, 60) }));
       } else {
         await logError(`parse_and_add failed with HTTP ${res.status}: ${(await res.clone().text().catch(() => "")).slice(0, 300)}`);
         notify(msg("error_title"), await responseErrorText(res));
@@ -363,7 +363,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
 });
 
-// ─── Message handler (from the Job Tracker web app) ──────────────────────
+// ─── Message handler (from the Jobfitly web app) ──────────────────────
 // Only origins listed in manifest "externally_connectable" can reach this.
 
 chrome.runtime.onMessageExternal.addListener((msg, _sender, sendResponse) => {
