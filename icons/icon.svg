@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Source of the extension icons: the dark variant of frontend/public/favicon.svg, strokes drawn as fills. -->
+  <rect x="0" y="0" width="32" height="32" fill="#527aa3" />
+  <rect x="1" y="1" width="30" height="30" fill="#1a3559" />
+  <path fill="#79aeff" fill-rule="evenodd" d="M8 8h16v16H8z M9.5 9.5v13h13v-13z" />
+  <g fill="#79aeff" opacity="0.8">
+    <rect x="15.5" y="8" width="1" height="16" />
+    <rect x="8" y="15.5" width="16" height="1" />
+  </g>
+</svg>

@@ -264,7 +264,7 @@ function notify(title, message, tabId = null) {
     }
     chrome.notifications.create(notifId, {
       type: "basic",
-      iconUrl: "icon.png",
+      iconUrl: "icons/icon-128.png",
       title,
       message,
       priority: 2,
@@ -396,16 +396,19 @@ async function fetchTasks() {
   }
 }
 
+// Only one offscreen document may exist: concurrent callers (two quick clicks) share one creation
+let offscreenCreating = null;
 async function getOffscreenDocument() {
   const existingContexts = await chrome.runtime.getContexts({
     contextTypes: ['OFFSCREEN_DOCUMENT'],
   });
   if (existingContexts.length > 0) return;
-  await chrome.offscreen.createDocument({
+  offscreenCreating ??= chrome.offscreen.createDocument({
     url: 'offscreen.html',
     reasons: ['DOM_PARSER'],
     justification: 'Parsing HTML of job boards locally',
-  });
+  }).finally(() => { offscreenCreating = null; });
+  await offscreenCreating;
 }
 
 // `reported`: the extension already sent it to Sentry, the backend only records the failure

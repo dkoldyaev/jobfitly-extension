@@ -79,6 +79,12 @@ run('pnpm', [
   '--external:crypto'
 ], { cwd: EXTENSION_DIR })
 
+// 3.6 Icons (manifest, toolbar, notifications)
+fs.mkdirSync(path.join(DIST_DIR, 'icons'))
+for (const size of [16, 48, 128]) {
+  fs.copyFileSync(path.join(EXTENSION_DIR, 'icons', `icon-${size}.png`), path.join(DIST_DIR, 'icons', `icon-${size}.png`))
+}
+
 // 4. Manifest
 const manifest = buildManifest(config)
 fs.writeFileSync(path.join(DIST_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')

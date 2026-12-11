@@ -44,6 +44,9 @@ function getParserPermissions() {
   return Array.from(permissions)
 }
 
+// Copied from extension/icons by build.mjs (also used for notifications)
+const ICONS = { 16: 'icons/icon-16.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' }
+
 export function buildManifest(config) {
   const manifest = {
     manifest_version: 3,
@@ -70,7 +73,9 @@ export function buildManifest(config) {
       service_worker: 'background.js',
       type: 'module',
     },
+    icons: ICONS,
     action: {
+      default_icon: ICONS,
       default_popup: 'popup/index.html',
       default_title: 'Add to Jobfitly',
     },
