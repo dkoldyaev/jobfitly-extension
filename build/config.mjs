@@ -1,7 +1,7 @@
 // Single source of truth for build-time extension configuration.
 //
 // Env resolution order (first wins):
-//   1. process.env                     — e.g. `APP_URL=https://… npm run extension:build:prod`
+//   1. process.env                     — e.g. `APP_URL=https://… npm run build:prod`
 //   2. <root>/.env.<mode>              — e.g. .env.production
 //   3. <root>/.env
 //
@@ -15,9 +15,8 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-export const EXTENSION_DIR = path.resolve(__dirname, '..')
-export const ROOT_DIR = path.resolve(EXTENSION_DIR, '..')
-export const DIST_DIR = path.join(EXTENSION_DIR, 'dist')
+export const ROOT_DIR = path.resolve(__dirname, '..')
+export const DIST_DIR = path.join(ROOT_DIR, 'dist')
 
 export const MODES = ['development', 'production']
 

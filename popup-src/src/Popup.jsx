@@ -44,7 +44,7 @@ const chrome = window.chrome ?? {
   runtime: { sendMessage: async () => ({}) },
 };
 
-// Injected at build time from APP_URL (see extension/build/config.mjs)
+// Injected at build time from APP_URL (see build/config.mjs)
 // eslint-disable-next-line no-undef
 const API_BASE = __API_BASE__;
 

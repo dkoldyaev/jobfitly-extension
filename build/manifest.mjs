@@ -3,13 +3,11 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { EXTENSION_DIR } from './config.mjs'
+import { registry } from '@jobfitly/parsers'
+import { ROOT_DIR } from './config.mjs'
 
-import { registry } from '../../packages/parsers/dist/index.mjs'
-
-const { version } = JSON.parse(
-  fs.readFileSync(path.join(EXTENSION_DIR, 'popup-src', 'package.json'), 'utf8'),
-)
+// The extension version lives in package.json only.
+const { version } = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'))
 
 // Origins of the web app allowed to talk to the extension via
 // chrome.runtime.sendMessage(EXTENSION_ID, …) — see externally_connectable.
@@ -44,7 +42,7 @@ function getParserPermissions() {
   return Array.from(permissions)
 }
 
-// Copied from extension/icons by build.mjs (also used for notifications)
+// Copied from icons/ by build.mjs (also used for notifications)
 const ICONS = { 16: 'icons/icon-16.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' }
 
 export function buildManifest(config) {

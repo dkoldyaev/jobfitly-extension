@@ -1,0 +1,46 @@
+name: Release
+
+# Push a tag vX.Y.Z (equal to package.json "version") to publish a GitHub Release with:
+#   jobfitly-extension.zip — production build, upload it to the Chrome Web Store
+#   changelog.json         — read by the Jobfitly web app to offer updates
+#
+# Repository variables (Settings → Secrets and variables → Actions → Variables):
+#   APP_URL               required, https origin of the web app
+#   EXTENSION_SENTRY_DSN  optional, empty disables error reporting
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Tag matches package.json version
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - name: APP_URL is configured
+        run: test -n "$APP_URL" || { echo "::error::Repository variable APP_URL is not set"; exit 1; }
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+      - run: npm ci
+      - run: npm run build:prod
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          EXTENSION_SENTRY_DSN: ${{ vars.EXTENSION_SENTRY_DSN }}
+      - run: npm run release:changelog
+      - name: Publish release
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          jobfitly-extension.zip dist-release/changelog.json
+          --title "$GITHUB_REF_NAME"
+          --notes-file dist-release/notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

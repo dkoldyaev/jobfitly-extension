@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { resolveConfig } from '../build/config.mjs';
 
-// EXT_MODE is set by extension/build/build.mjs; defaults to development for `npm run dev`.
+// EXT_MODE is set by build/build.mjs; defaults to development for `npm run popup:dev`.
 const { apiBase, sentryDsn, sentryEnvironment } = resolveConfig(
   process.env.EXT_MODE || 'development',
 );

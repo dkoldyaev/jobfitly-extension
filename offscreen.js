@@ -1,4 +1,4 @@
-import { registry } from '../packages/parsers/dist/index.mjs';
+import { registry } from '@jobfitly/parsers';
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'PARSE_HTML') {

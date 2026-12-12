@@ -1,5 +1,5 @@
 // Sentry for the extension's own pages (popup, service worker). Shared by both: the service worker bundle
-// (extension/build/build.mjs) imports it from here, where @sentry/browser resolves.
+// (build/build.mjs) imports it from here, where @sentry/browser resolves.
 // Reporting is off when the build has no EXTENSION_SENTRY_DSN.
 import * as Sentry from '@sentry/browser';
 

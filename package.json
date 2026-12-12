@@ -1,0 +1,33 @@
+{
+  "name": "jobfitly-extension",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Chrome extension that saves job vacancies to Jobfitly in one click.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node build/build.mjs --mode development",
+    "build:prod": "node build/build.mjs --mode production",
+    "popup:dev": "vite --config popup-src/vite.config.js popup-src",
+    "release:changelog": "node build/release-changelog.mjs"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.13.3",
+    "@emotion/styled": "^11.13.0",
+    "@jobfitly/parsers": "file:../jobfitly-parsers",
+    "@mui/icons-material": "^6.1.1",
+    "@mui/material": "^6.1.1",
+    "@sentry/browser": "^11.26.0",
+    "@sentry/react": "^11.26.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.2.1",
+    "esbuild": "^0.28.2",
+    "vite": "^8.3.5"
+  }
+}
