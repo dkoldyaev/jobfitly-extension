@@ -34,7 +34,7 @@ function run(cmd, cmdArgs, opts) {
   if (res.status !== 0) process.exit(res.status ?? 1)
 }
 
-console.log(`▶ Building extension [${config.mode}] → API ${config.apiBase}`)
+console.log(`▶ Building extension [${config.mode}${config.environment ? `, ${config.environment}` : ''}] → API ${config.apiBase}`)
 
 // 1. Clean output
 fs.rmSync(DIST_DIR, { recursive: true, force: true })
@@ -100,7 +100,7 @@ if (config.mode === 'development') {
 
 // 6. Store package
 if (shouldZip) {
-  // Stable name: releases serve it at …/releases/latest/download/jobfitly-extension.zip
+  // Stable name inside every release: …/releases/download/<tag>/jobfitly-extension.zip
   const zipName = config.mode === 'production' ? 'jobfitly-extension.zip' : `jobfitly-extension-${config.mode}.zip`
   const zipPath = path.join(ROOT_DIR, zipName)
   fs.rmSync(zipPath, { force: true })

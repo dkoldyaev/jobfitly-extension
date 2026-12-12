@@ -1,46 +1,98 @@
 name: Release
 
-# Push a tag vX.Y.Z (equal to package.json "version") to publish a GitHub Release with:
-#   jobfitly-extension.zip — production build, upload it to the Chrome Web Store
-#   changelog.json         — read by the Jobfitly web app to offer updates
+# One release per Jobfitly deployment and extension version: tag v<package.json version>-<environment>,
+# assets jobfitly-extension.zip (built against that deployment's APP_URL), changelog.json and build.json.
 #
-# Repository variables (Settings → Secrets and variables → Actions → Variables):
-#   APP_URL               required, https origin of the web app
-#   EXTENSION_SENTRY_DSN  optional, empty disables error reporting
+# - workflow_dispatch: the Jobfitly deploy script (`dokploy:deploy`) calls it with the environment name and
+#   its public URL after every deploy; nothing is built when that release already exists for the same URL.
+# - push to main that changes package.json: rebuilds every known environment for a new version, taking
+#   each environment's URL from its latest release.
+#
+# Optional repository variable: EXTENSION_SENTRY_DSN (empty disables error reporting).
+# The "production" release is the latest one; the others are prereleases.
 
 on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Jobfitly deployment name (Dokploy environment), e.g. dev or production
+        required: true
+      app_url:
+        description: Public https URL of that deployment
+        required: true
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [package.json]
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: plan
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            matrix=$(node build/release-plan.mjs --environment "$INPUT_ENVIRONMENT" --app-url "$INPUT_APP_URL")
+          else
+            matrix=$(node build/release-plan.mjs)
+          fi
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "count=$(node -p "JSON.parse(process.argv[1]).include.length" "$matrix")" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_APP_URL: ${{ inputs.app_url }}
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    concurrency:
+      group: release-${{ matrix.environment }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - name: Tag matches package.json version
-        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
-      - name: APP_URL is configured
-        run: test -n "$APP_URL" || { echo "::error::Repository variable APP_URL is not set"; exit 1; }
-        env:
-          APP_URL: ${{ vars.APP_URL }}
       - run: npm ci
       - run: npm run build:prod
         env:
-          APP_URL: ${{ vars.APP_URL }}
+          APP_URL: ${{ matrix.app_url }}
+          EXTENSION_ENVIRONMENT: ${{ matrix.environment }}
           EXTENSION_SENTRY_DSN: ${{ vars.EXTENSION_SENTRY_DSN }}
       - run: npm run release:changelog
-      - name: Publish release
+      - name: build.json
         run: >
-          gh release create "$GITHUB_REF_NAME"
-          jobfitly-extension.zip dist-release/changelog.json
-          --title "$GITHUB_REF_NAME"
-          --notes-file dist-release/notes.md
+          node -e 'const fs = require("fs");
+          fs.writeFileSync("dist-release/build.json", JSON.stringify({
+            environment: process.env.ENVIRONMENT, app_url: process.env.APP_URL,
+            version: require("./package.json").version, commit: process.env.GITHUB_SHA }, null, 2) + "\n")'
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          APP_URL: ${{ matrix.app_url }}
+      - name: Publish release
+        run: |
+          if [ "$REPLACE" = true ]; then gh release delete "$TAG" --cleanup-tag --yes; fi
+          if [ "$ENVIRONMENT" = production ]; then flags="--latest"; else flags="--prerelease --latest=false"; fi
+          gh release create "$TAG" jobfitly-extension.zip dist-release/changelog.json dist-release/build.json \
+            --target "$GITHUB_SHA" --title "$TAG" --notes-file dist-release/notes.md $flags
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.tag }}
+          REPLACE: ${{ matrix.replace }}
+          ENVIRONMENT: ${{ matrix.environment }}

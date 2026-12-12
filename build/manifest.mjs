@@ -42,13 +42,19 @@ function getParserPermissions() {
   return Array.from(permissions)
 }
 
+// The store build of the production deployment is plain "Jobfitly"; every other build says what it targets.
+function extensionName({ mode, environment }) {
+  if (mode === 'development') return 'Jobfitly (dev)'
+  return environment && environment !== 'production' ? `Jobfitly (${environment})` : 'Jobfitly'
+}
+
 // Copied from icons/ by build.mjs (also used for notifications)
 const ICONS = { 16: 'icons/icon-16.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' }
 
 export function buildManifest(config) {
   const manifest = {
     manifest_version: 3,
-    name: config.mode === 'development' ? 'Jobfitly (dev)' : 'Jobfitly',
+    name: extensionName(config),
     version,
     description: 'Save job vacancies to Jobfitly in one click.',
     permissions: [

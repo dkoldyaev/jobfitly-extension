@@ -42,14 +42,20 @@ Configuration (`.env`, `.env.<mode>` or the environment, see `.env.example`):
 
 ## Release
 
-1. Bump `version` in `package.json` and add the matching entry to `changelog.json`.
-2. Commit, tag `vX.Y.Z` and push the tag.
-3. The Release workflow builds the production package and publishes a GitHub Release with
-   `jobfitly-extension.zip` and `changelog.json`.
-4. Upload `jobfitly-extension.zip` to the Chrome Web Store.
+Every Jobfitly deployment (Dokploy environment) gets its own build, because the API origin is baked in.
+Releases are tagged `v<version>-<environment>` (e.g. `v2.0.0-dev`, `v2.0.0-production`) and carry
+`jobfitly-extension.zip`, `changelog.json` and `build.json` (`environment`, `app_url`, `version`).
 
-The web app links to `releases/latest/download/jobfitly-extension.zip` and reads `changelog.json` from the latest
-release to suggest updates.
+- The Jobfitly deploy script (`dokploy:deploy`) dispatches the Release workflow with the environment name and its
+  public URL after each deploy. Nothing is rebuilt when that release already exists for the same URL.
+- A new version: bump `version` in `package.json`, add its entry to `changelog.json`, push to main. The workflow
+  rebuilds every environment that has a release, with the URL from its latest `build.json`.
+- By hand: `gh workflow run release.yml -f environment=dev -f app_url=https://dev.example.com`.
+
+The `production` release is marked latest; upload its `jobfitly-extension.zip` to the Chrome Web Store. Other
+environments are prereleases and their extension is named `Jobfitly (<environment>)`.
+
+The web app finds the newest release of its own environment and serves its zip (`/extension.zip`) and changelog.
 
 ## License
 

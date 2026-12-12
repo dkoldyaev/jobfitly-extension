@@ -66,6 +66,9 @@ export function resolveConfig(mode = process.env.EXT_MODE || 'development') {
     // Sentry project of the extension (its DSN ships inside the extension, so it is public by design);
     // empty disables reporting. Events are told apart by the build mode.
     sentryDsn: env.EXTENSION_SENTRY_DSN || null,
-    sentryEnvironment: mode,
+    // Name of the Jobfitly deployment the build targets (set by the release workflow, e.g. "dev",
+    // "production"); a local build without it is named after its mode.
+    environment: env.EXTENSION_ENVIRONMENT || null,
+    sentryEnvironment: env.EXTENSION_ENVIRONMENT || mode,
   }
 }
