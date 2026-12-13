@@ -40,20 +40,22 @@ function detectCaptchaInPage() {
     "authwall",                  // LinkedIn auth wall
   ];
 
+  // Whole phrases: a vacancy title may well say "Robotics" or "blocked"
   const TITLE_SIGNALS = [
-    "robot", "captcha", "access denied", "blocked",
+    "are you a robot", "not a robot", "captcha", "access denied",
+    "you have been blocked", "request blocked",
     "security check", "human verification", "attention required",
     "just a moment",             // Cloudflare waiting room
     "verification required",
   ];
 
-  const URL_SIGNALS = [
-    "captcha", "challenge", "blocked", "checkpoint",
-  ];
+  // Whole path segments: a vacancy URL may contain "challenge" or "blocked" in its slug
+  const URL_SEGMENTS = ["captcha", "challenge", "blocked", "checkpoint"];
+  const pathSegments = location.pathname.toLowerCase().split("/");
 
   if (HTML_SIGNALS.some(s => html.includes(s))) return true;
   if (TITLE_SIGNALS.some(s => title.includes(s))) return true;
-  if (URL_SIGNALS.some(s => url.includes(s))) return true;
+  if (pathSegments.some(s => URL_SEGMENTS.includes(s)) || url.includes("cdn-cgi/challenge") || location.search.toLowerCase().includes("captcha")) return true;
 
   // HTTP 403 / 429 sometimes render a short page with no main content
   const bodyText = (document.body?.innerText || "").trim();
