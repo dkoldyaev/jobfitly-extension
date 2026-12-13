@@ -1,7 +1,7 @@
 {
   "name": "jobfitly-extension",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Chrome extension that saves job vacancies to Jobfitly in one click.",
   "license": "MIT",
   "type": "module",

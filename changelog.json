@@ -1,5 +1,18 @@
 {
   "releases": {
+    "2.0.1": {
+      "date": "2026-12-13",
+      "changes": {
+        "ru": [
+          "Обновлены парсеры вакансий (@jobfitly/parsers 1.1.0)",
+          "Исправлено ложное определение капчи на страницах вакансий со словом «robot» в названии"
+        ],
+        "en": [
+          "Vacancy parsers updated (@jobfitly/parsers 1.1.0)",
+          "Fixed false captcha detection on vacancy pages with \"robot\" in the title"
+        ]
+      }
+    },
     "2.0.0": {
       "date": "2026-11-12",
       "changes": {
