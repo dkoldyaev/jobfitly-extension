@@ -101,10 +101,40 @@ test('a late answer does not replace the score of the vacancy opened after it', 
   assert.equal(t.badge.text, '20');
 });
 
+test('a text whose score is still awaited is not scored under the URL opened after it', async () => {
+  let release;
+  const t = setup({
+    pages: {
+      'https://x/1': [job('1', 'A', 90)],
+      'https://x/2': [job('2', 'B', 20)],
+      'https://x/3': [job('3', 'B', 20), job('3', 'B', 20), job('3', 'C', 60)],
+    },
+    answer: async (data) => {
+      if (data.description === 'B') await new Promise((resolve) => { release = resolve; });
+      return { score: data.score };
+    },
+  });
+  await t.quickScore.scoreTab(1);
+  t.tab.url = 'https://x/2';
+  const second = t.quickScore.scoreTab(1);
+  while (!release) await new Promise((resolve) => setTimeout(resolve, 1));
+  t.tab.url = 'https://x/3';
+  await t.quickScore.scoreTab(1);
+  release();
+  await second;
+  assert.deepEqual([t.requests, t.badge.text], [['A', 'B', 'C'], '60']);
+});
+
 test('other pages get no badge, and a failure is repeated only on request', async () => {
   const list = setup({ pages: { 'https://x/list': [{ isJob: false, data: { description: 'list' } }] } });
   await list.quickScore.scoreTab(1);
   assert.deepEqual([list.requests, list.badge.text, list.state().status], [[], null, 'none']);
+
+  const late = setup({ pages: { 'https://x/1': [...Array(16).fill(job('1', undefined)), job('1', 'A', 90)] } });
+  await late.quickScore.scoreTab(1);
+  assert.equal(late.state().status, 'none');
+  await late.quickScore.scoreTab(1, { retry: true });
+  assert.equal(late.badge.text, '90', 'a page that loaded too late is read again on request');
 
   const answers = [{ code: 'scoring_unavailable' }, { score: 60 }];
   const t = setup({ pages: { 'https://x/1': [job('1', 'A')] }, answer: () => answers.shift() });

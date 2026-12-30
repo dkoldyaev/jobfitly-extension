@@ -8,7 +8,7 @@ const MAX_READS_NOT_A_JOB = 4;  // other pages of a job site are given up sooner
 const CAPTCHA_RED = '#EF4444';  // the global badge counts tabs waiting for a captcha in this color
 const COLORS = { good: '#188038', maybe: '#B45309', weak: '#C5221F' };
 
-/** The score is rough, so it is shown in tens; the levels are those of the board (75 / 50). */
+/** The score is rough, so it is shown in tens; the level is that of the shown number, by the board's limits (75 / 50). */
 export function scoreView(score) {
   const percent = Math.round(score / 10) * 10;
   return { percent, level: percent >= 75 ? 'good' : percent >= 50 ? 'maybe' : 'weak' };
@@ -73,7 +73,7 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
     const isCurrent = () => runs.get(tabId) === run;
     try {
       const previous = await getState(tabId);
-      const isFailed = ['no_access', 'error'].includes(previous?.status) && previous.code !== 'not_a_vacancy';
+      const isFailed = ['no_access', 'none', 'error'].includes(previous?.status) && previous.code !== 'not_a_vacancy';
       if (!isCurrent() || (previous?.url === url && previous.status !== 'loading' && !(retry && isFailed))) return;
 
       const kept = { jobKey: previous?.jobKey, description: previous?.description, score: previous?.score };
@@ -89,11 +89,14 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
         return;
       }
       const { data, jobKey } = vacancy;
-      const result = data.description === kept.description && kept.score != null
-        ? { score: kept.score }
-        : await requestScore(data);
-      if (!isCurrent() || !(await isOn())) return;
       const seen = { url, jobKey, description: data.description };
+      let result = { score: kept.score };
+      if (data.description !== kept.description || kept.score == null) {
+        // Saved before the answer: a vacancy opened meanwhile must know this text as old
+        await setState(tabId, { ...seen, status: 'loading', isJob: true });
+        result = await requestScore(data);
+      }
+      if (!isCurrent() || !(await isOn())) return;
       await setState(tabId, result.score != null
         ? { ...seen, status: 'done', score: result.score }
         : { ...seen, status: 'error', code: result.code });
