@@ -20,6 +20,16 @@ const TEXTS = {
     unavailable: 'Jobfitly сейчас недоступен. Попробуйте через пару минут.',
     unexpected: 'Что-то пошло не так. Попробуйте ещё раз.',
     captcha: 'Сайт просит пройти проверку (капча) для:\n{what}\nНажмите, чтобы открыть вкладку.',
+    quick_toggle: 'Оценивать открытые вакансии',
+    quick_hint: 'Процент на иконке. Текст вакансии отправляется в Jobfitly.',
+    quick_loading: 'Оцениваю вакансию…',
+    quick_good: '≈{percent}% — стоит прочитать',
+    quick_maybe: '≈{percent}% — может подойти',
+    quick_weak: '≈{percent}% — скорее мимо',
+    quick_cv_required: 'Чтобы видеть оценку, добавьте CV в Jobfitly.',
+    quick_limit: 'Быстрые оценки на сегодня закончились.',
+    quick_not_vacancy: 'Не нашли на странице описание вакансии.',
+    quick_failed: 'Не удалось оценить вакансию.',
     ERR_SOURCE_RATE_LIMITED: 'Сайт вакансии временно ограничил загрузку страниц',
     ERR_SOURCE_UNAVAILABLE: 'Сайт вакансии не отдал страницу',
     ERR_PARSER_UNAVAILABLE: 'Сейчас не получается загрузить вакансию',
@@ -44,6 +54,16 @@ const TEXTS = {
     unavailable: 'Jobfitly is unavailable right now. Try again in a couple of minutes.',
     unexpected: 'Something went wrong. Please try again.',
     captcha: 'The site asks you to pass a check (CAPTCHA) for:\n{what}\nClick to open the tab.',
+    quick_toggle: 'Score open vacancies',
+    quick_hint: 'A percentage on the icon. The vacancy text is sent to Jobfitly.',
+    quick_loading: 'Scoring the vacancy…',
+    quick_good: '≈{percent}% — worth reading',
+    quick_maybe: '≈{percent}% — may fit',
+    quick_weak: '≈{percent}% — probably not a fit',
+    quick_cv_required: 'Add your CV in Jobfitly to see the score.',
+    quick_limit: 'No quick scores left for today.',
+    quick_not_vacancy: 'No vacancy description found on this page.',
+    quick_failed: 'The vacancy could not be scored.',
     ERR_SOURCE_RATE_LIMITED: 'The vacancy site is temporarily limiting page loads',
     ERR_SOURCE_UNAVAILABLE: 'The vacancy site did not return the page',
     ERR_PARSER_UNAVAILABLE: 'The vacancy cannot be loaded right now',
@@ -75,6 +95,19 @@ export async function responseErrorText(res) {
   if (res.status === 403) return msg('no_access');
   if (res.status >= 500) return msg('unavailable');
   return msg('unexpected');
+}
+
+const QUICK_SCORE_ERRORS = {
+  login_required: 'login_required',
+  network: 'network',
+  cv_required: 'quick_cv_required',
+  feature_limit_reached: 'quick_limit',
+  not_a_vacancy: 'quick_not_vacancy',
+};
+
+/** Why the open vacancy has no quick score, from the server's code. */
+export function quickScoreErrorText(code) {
+  return msg(QUICK_SCORE_ERRORS[code] ?? 'quick_failed');
 }
 
 /** A JS error or failed fetch: "Failed to fetch" means no connection, anything else is technical. */
