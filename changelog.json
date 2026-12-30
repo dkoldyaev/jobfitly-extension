@@ -1,5 +1,18 @@
 {
   "releases": {
+    "2.1.0": {
+      "date": "2026-12-30",
+      "changes": {
+        "ru": [
+          "Быстрая оценка: на иконке расширения виден примерный процент совпадения открытой вакансии с вашим CV",
+          "По умолчанию оценка выключена, включить её можно в окне расширения; кредиты на неё не тратятся"
+        ],
+        "en": [
+          "Quick score: the extension icon shows roughly how well the open vacancy matches your CV",
+          "The score is off by default, turn it on in the extension popup; it uses no credits"
+        ]
+      }
+    },
     "2.0.1": {
       "date": "2026-12-13",
       "changes": {

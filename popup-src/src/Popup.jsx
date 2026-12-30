@@ -5,10 +5,12 @@ import {
   Chip,
   CircularProgress,
   Divider,
+  FormControlLabel,
   IconButton,
   LinearProgress,
   Paper,
   Stack,
+  Switch,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -26,7 +28,8 @@ import {
 } from '@mui/icons-material';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { exceptionText, msg, responseErrorText, taskErrorText } from '../../messages.js';
+import { exceptionText, msg, quickScoreErrorText, responseErrorText, taskErrorText } from '../../messages.js';
+import { scoreView, stateKey } from '../../quickScore.js';
 import { captureError } from './sentry.js';
 
 /** An error whose message is meant for the user; `technical` is what gets logged. */
@@ -42,6 +45,11 @@ const chrome = window.chrome ?? {
   tabs: { query: (_, cb) => cb([{ url: 'https://example.com', title: 'Example' }]) },
   scripting: { executeScript: async () => [{ result: '<html></html>' }] },
   runtime: { sendMessage: async () => ({}) },
+  storage: {
+    local: { get: async () => ({}), set: async () => {} },
+    session: { get: async () => ({}) },
+    onChanged: { addListener: () => {}, removeListener: () => {} },
+  },
 };
 
 // Injected at build time from APP_URL (see build/config.mjs)
@@ -338,6 +346,67 @@ function BlockedItem({ tabId, entry, onAction }) {
   );
 }
 
+const LEVEL_COLORS = { good: 'success.main', maybe: 'warning.main', weak: 'error.main' };
+
+/** The switch of the badge score, and the score of the tab the popup was opened on. */
+function QuickScore({ tabId }) {
+  const [isOn, setIsOn] = useState(false);
+  const [state, setState] = useState(null);
+
+  useEffect(() => {
+    chrome.storage.local.get('autoScore').then((v) => setIsOn(v.autoScore === true));
+  }, []);
+
+  useEffect(() => {
+    if (tabId == null) return undefined;
+    const key = stateKey(tabId);
+    const onChanged = (changes, area) => {
+      if (area === 'session' && changes[key]) setState(changes[key].newValue ?? null);
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+    chrome.storage.session.get(key).then((v) => setState(v[key] ?? null));
+    // The click on the icon opened this page to the extension: a site it could not read before is scored now
+    chrome.runtime.sendMessage({ type: 'QUICK_SCORE_TAB', tabId }).catch(() => {});
+    return () => chrome.storage.onChanged.removeListener(onChanged);
+  }, [tabId]);
+
+  const toggle = (_, checked) => {
+    setIsOn(checked);
+    chrome.storage.local.set({ autoScore: checked });
+  };
+
+  const view = state?.status === 'done' ? scoreView(state.score) : null;
+  let text = null;
+  if (view) text = msg(`quick_${view.level}`, { percent: view.percent });
+  else if (state?.status === 'loading' && state.isJob) text = msg('quick_loading');
+  else if (state?.status === 'error') text = quickScoreErrorText(state.code);
+
+  return (
+    <Box mb={0.5}>
+      {isOn && text && (
+        <Typography
+          variant="body2"
+          fontWeight={700}
+          textAlign="center"
+          color={view ? LEVEL_COLORS[view.level] : 'text.secondary'}
+          role="status"
+          mb={0.5}
+        >
+          {text}
+        </Typography>
+      )}
+      <FormControlLabel
+        control={<Switch size="small" checked={isOn} onChange={toggle} />}
+        label={<Typography variant="body2">{msg('quick_toggle')}</Typography>}
+        sx={{ ml: 0 }}
+      />
+      <Typography variant="caption" color="text.secondary" display="block">
+        {msg('quick_hint')}
+      </Typography>
+    </Box>
+  );
+}
+
 // ── Main Popup ───────────────────────────────────────────────────────────────
 
 export default function Popup() {
@@ -591,6 +660,8 @@ export default function Popup() {
               {addMsg}
             </Typography>
           )}
+
+          <QuickScore tabId={currentTabId} />
 
           {/* ── Blocked tabs (captcha) ── */}
           {blockedEntries.length > 0 && (

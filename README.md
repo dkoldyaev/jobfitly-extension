@@ -12,6 +12,7 @@ Jobfitly backend uses. Its parser domains become the extension's `host_permissio
 |---|---|
 | `background.js` | Service worker: context menu, API calls, task queue via Mercure |
 | `offscreen.js`, `offscreen.html` | Offscreen document that runs the parsers on fetched HTML (needs `DOMParser`) |
+| `quickScore.js` | Rough match percentage of the open vacancy on the icon badge (`npm test`) |
 | `popup-src/` | Popup UI (React + MUI, built with Vite) |
 | `build/` | Build scripts: config from env, manifest generation, release assets |
 | `changelog.json` | Changelog by version and locale; published with every release |
