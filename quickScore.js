@@ -39,7 +39,7 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
   }
 
   /** Waits until the vacancy's text is on the page and has stopped changing. */
-  async function readVacancy(tabId, url, previous, isCurrent, onJob) {
+  async function readVacancy(tabId, url, previous, isCurrent, onText, onJob) {
     let last = null;
     for (let read = 1; read <= MAX_READS; read++) {
       const page = await readPage(tabId, url);
@@ -52,6 +52,7 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
       const jobKey = page.jobId ?? url;
       // The next vacancy of a list opens without a page load: its URL comes first, the old text stays for a moment
       const isOldText = description === previous?.description && jobKey !== previous?.jobKey;
+      if (page.isJob && description && !isOldText) onText({ jobKey, description });
       if (page.isJob && description && description === last?.description && !isOldText) return { data: page.data, jobKey };
       last = { description, data: page.data, jobKey };
       await new Promise((resolve) => setTimeout(resolve, pollMs));
@@ -68,18 +69,20 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
     if (!tab?.active || !/^https?:/.test(tab.url ?? '')) return;
     const { url } = tab;
     if (runs.get(tabId)?.url === url) return;
+    const interrupted = runs.get(tabId)?.seen;
     const run = { url };
     runs.set(tabId, run);
     const isCurrent = () => runs.get(tabId) === run;
     try {
-      const previous = await getState(tabId);
-      const isFailed = ['no_access', 'none', 'error'].includes(previous?.status) && previous.code !== 'not_a_vacancy';
-      if (!isCurrent() || (previous?.url === url && previous.status !== 'loading' && !(retry && isFailed))) return;
+      // A text already read is old for the next vacancy, even if it was left before the state knew it
+      const previous = { ...await getState(tabId), ...(interrupted && { ...interrupted, score: undefined }) };
+      const isFailed = ['no_access', 'none', 'error'].includes(previous.status) && previous.code !== 'not_a_vacancy';
+      if (!isCurrent() || (previous.url === url && previous.status !== 'loading' && !(retry && isFailed))) return;
 
-      const kept = { jobKey: previous?.jobKey, description: previous?.description, score: previous?.score };
+      const kept = { jobKey: previous.jobKey, description: previous.description, score: previous.score };
       await setState(tabId, { ...kept, url, status: 'loading' });
       let isShown = false;
-      const vacancy = await readVacancy(tabId, url, kept, isCurrent, async () => {
+      const vacancy = await readVacancy(tabId, url, kept, isCurrent, (seen) => { run.seen = seen; }, async () => {
         if (!isShown) await setState(tabId, { ...kept, url, status: 'loading', isJob: true });
         isShown = true;
       });
@@ -110,6 +113,13 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
     await chrome.storage.session.remove(stateKey(tabId));
   }
 
+  /** The next pass scores the tab again, still knowing the text it had. */
+  async function restart(tabId) {
+    runs.delete(tabId);
+    const state = await getState(tabId);
+    if (state) await chrome.storage.session.set({ [stateKey(tabId)]: { ...state, score: undefined, status: 'loading' } });
+  }
+
   async function onToggle(on) {
     if (on) {
       const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
@@ -125,9 +135,10 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
 
   function listen() {
     chrome.tabs.onUpdated.addListener(async (tabId, change) => {
-      // A reload clears the badge; Chrome reports it without a URL or, sometimes, with the same one
+      // A reload clears the badge; Chrome reports it without a URL or, sometimes, with the same one.
+      // history.replaceState() looks the same, and the page then still has the old text
       const isReload = change.status === 'loading' && (!change.url || change.url === (await getState(tabId))?.url);
-      if (isReload) await forget(tabId);
+      if (isReload) await restart(tabId);
       if (change.url || change.status === 'complete') await scoreTab(tabId);
     });
     chrome.tabs.onActivated.addListener(({ tabId }) => scoreTab(tabId));

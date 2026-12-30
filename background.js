@@ -188,7 +188,8 @@ const quickScore = createQuickScore({
     }
     await getOffscreenDocument();
     const parsed = await chrome.runtime.sendMessage({ type: "PARSE_HTML", url, html });
-    return { isJob: Boolean(parsed?.success && parsed.isJob), jobId: parsed?.jobId, data: parsed?.data };
+    const data = parsed?.isWholePageText ? { ...parsed.data, description: undefined } : parsed?.data;
+    return { isJob: Boolean(parsed?.success && parsed.isJob), jobId: parsed?.jobId, data };
   },
   requestScore: async (vacancy) => {
     try {

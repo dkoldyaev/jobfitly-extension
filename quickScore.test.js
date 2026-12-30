@@ -161,3 +161,26 @@ test('a reload brings the badge back, whether or not Chrome names the URL', asyn
     assert.equal(t.badge.text, '90');
   }
 });
+
+test('a site that only updates its history does not lose the text of the previous vacancy', async () => {
+  const old = job('2', 'A', 90);
+  const t = setup({ pages: { 'https://x/1': [job('1', 'A', 90)], 'https://x/2': [old, old, old, old, job('2', 'B', 20)] } });
+  t.quickScore.listen();
+  await t.quickScore.scoreTab(1);
+  t.tab.url = 'https://x/2';
+  const pushed = t.listeners.updated(1, { url: 'https://x/2' });
+  await t.listeners.updated(1, { status: 'loading' });
+  await Promise.all([pushed, t.listeners.updated(1, { status: 'complete' })]);
+  assert.deepEqual([t.requests, t.badge.text], [['A', 'B'], '20']);
+});
+
+test('a vacancy left after its first read is not scored under the next URL', async () => {
+  const old = job('2', 'A', 90);
+  const t = setup({ pages: { 'https://x/1': [job('1', 'A', 90)], 'https://x/2': [old, old, old, job('2', 'B', 20)] } });
+  const first = t.quickScore.scoreTab(1);
+  while (t.badge.text !== '…') await Promise.resolve();
+  await Promise.resolve();
+  t.tab.url = 'https://x/2';
+  await Promise.all([first, t.quickScore.scoreTab(1)]);
+  assert.deepEqual([t.requests, t.badge.text], [['B'], '20']);
+});
