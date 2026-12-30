@@ -12,7 +12,7 @@
     "build": "node build/build.mjs --mode development",
     "build:prod": "node build/build.mjs --mode production",
     "popup:dev": "vite --config popup-src/vite.config.js popup-src",
-    "test": "node --test quickScore.test.js",
+    "test": "node --test quickScore.test.js offscreen.test.js",
     "release:changelog": "node build/release-changelog.mjs"
   },
   "dependencies": {

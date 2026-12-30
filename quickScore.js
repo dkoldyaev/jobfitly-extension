@@ -45,14 +45,14 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
       const page = await readPage(tabId, url);
       if (!isCurrent()) return null;
       if (!page) return { status: 'no_access' };
-      if (page.isJob) await onJob();
-      else if (read >= MAX_READS_NOT_A_JOB) return { status: 'none' };
-
       const { description } = page.data ?? {};
       const jobKey = page.jobId ?? url;
       // The next vacancy of a list opens without a page load: its URL comes first, the old text stays for a moment
       const isOldText = description === previous?.description && jobKey !== previous?.jobKey;
       if (page.isJob && description && !isOldText) onText({ jobKey, description });
+      if (page.isJob) await onJob();
+      else if (read >= MAX_READS_NOT_A_JOB) return { status: 'none' };
+
       if (page.isJob && description && description === last?.description && !isOldText) return { data: page.data, jobKey };
       last = { description, data: page.data, jobKey };
       await new Promise((resolve) => setTimeout(resolve, pollMs));
@@ -70,7 +70,7 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
     const { url } = tab;
     if (runs.get(tabId)?.url === url) return;
     const interrupted = runs.get(tabId)?.seen;
-    const run = { url };
+    const run = { url, seen: interrupted };
     runs.set(tabId, run);
     const isCurrent = () => runs.get(tabId) === run;
     try {
@@ -115,7 +115,7 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
 
   /** The next pass scores the tab again, still knowing the text it had. */
   async function restart(tabId) {
-    runs.delete(tabId);
+    runs.set(tabId, { seen: runs.get(tabId)?.seen });
     const state = await getState(tabId);
     if (state) await chrome.storage.session.set({ [stateKey(tabId)]: { ...state, score: undefined, status: 'loading' } });
   }

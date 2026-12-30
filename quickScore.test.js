@@ -174,13 +174,17 @@ test('a site that only updates its history does not lose the text of the previou
   assert.deepEqual([t.requests, t.badge.text], [['A', 'B'], '20']);
 });
 
-test('a vacancy left after its first read is not scored under the next URL', async () => {
-  const old = job('2', 'A', 90);
-  const t = setup({ pages: { 'https://x/1': [job('1', 'A', 90)], 'https://x/2': [old, old, old, job('2', 'B', 20)] } });
-  const first = t.quickScore.scoreTab(1);
-  while (t.badge.text !== '…') await Promise.resolve();
-  await Promise.resolve();
-  t.tab.url = 'https://x/2';
-  await Promise.all([first, t.quickScore.scoreTab(1)]);
-  assert.deepEqual([t.requests, t.badge.text], [['B'], '20']);
-});
+for (const withHistoryUpdate of [false, true]) {
+  test(`a vacancy left after its first read is not scored under the next URL${withHistoryUpdate ? ', history update first' : ''}`, async () => {
+    const old = job('2', 'A', 90);
+    const t = setup({ pages: { 'https://x/1': [job('1', 'A', 90)], 'https://x/2': [old, old, old, job('2', 'B', 20)] } });
+    t.quickScore.listen();
+    const first = t.quickScore.scoreTab(1);
+    while (t.badge.text !== '…') await Promise.resolve();
+    await Promise.resolve();
+    if (withHistoryUpdate) await t.listeners.updated(1, { status: 'loading' });
+    t.tab.url = 'https://x/2';
+    await Promise.all([first, t.listeners.updated(1, { status: 'loading', url: 'https://x/2' })]);
+    assert.deepEqual([t.requests, t.badge.text], [['B'], '20']);
+  });
+}
