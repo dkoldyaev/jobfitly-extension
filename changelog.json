@@ -5,11 +5,13 @@
       "changes": {
         "ru": [
           "Вакансии hh.ru: добавление в один клик и быстрая оценка",
-          "На LinkedIn точнее определяются зарплата и формат работы"
+          "На LinkedIn точнее определяются зарплата и формат работы",
+          "Если после обновления Chrome выключил расширение, подтвердите в нём доступ к hh.ru"
         ],
         "en": [
           "hh.ru vacancies: add them in one click and see their quick score",
-          "LinkedIn: more accurate pay and workplace type"
+          "LinkedIn: more accurate pay and workplace type",
+          "If Chrome turned the extension off after the update, accept its access to hh.ru"
         ]
       }
     },
