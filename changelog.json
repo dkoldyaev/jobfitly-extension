@@ -1,5 +1,16 @@
 {
   "releases": {
+    "2.2.1": {
+      "date": "2026-12-31",
+      "changes": {
+        "ru": [
+          "Быстрая оценка больше не зависает на многоточии"
+        ],
+        "en": [
+          "The quick score no longer gets stuck on the ellipsis"
+        ]
+      }
+    },
     "2.2.0": {
       "date": "2026-12-31",
       "changes": {

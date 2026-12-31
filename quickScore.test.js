@@ -27,7 +27,11 @@ function setup({ pages, on = true, answer = (data) => ({ score: data.score }) })
         setBadgeBackgroundColor: async ({ color }) => { badge.color = color; },
       },
     },
-    readPage: async (_tabId, url) => (pages[url].length > 1 ? pages[url].shift() : pages[url][0]),
+    readPage: async (_tabId, url) => {
+      const page = pages[url].length > 1 ? pages[url].shift() : pages[url][0];
+      if (page instanceof Error) throw page;
+      return page;
+    },
     requestScore: async (data) => { requests.push(data.description); return answer(data); },
   });
   return { tab, badge, requests, quickScore, listeners, state: () => session.data[stateKey(1)] };
@@ -188,3 +192,21 @@ for (const withHistoryUpdate of [false, true]) {
     assert.deepEqual([t.requests, t.badge.text], [['B'], '20']);
   });
 }
+
+test('a site that keeps rewriting its history still gets its score, and is asked once', async () => {
+  const t = setup({ pages: { 'https://x/1': [job('1', undefined), job('1', undefined), job('1', 'A', 90)] } });
+  t.quickScore.listen();
+  const first = t.quickScore.scoreTab(1);
+  for (let i = 0; i < 20; i++) {
+    await Promise.all([t.listeners.updated(1, { status: 'loading' }), t.listeners.updated(1, { status: 'complete' })]);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
+  await first;
+  assert.deepEqual([t.requests, t.badge.text], [['A'], '90']);
+});
+
+test('a failed read does not leave the icon waiting', async () => {
+  const t = setup({ pages: { 'https://x/1': [job('1', undefined), new Error('no receiver')] } });
+  await assert.rejects(t.quickScore.scoreTab(1));
+  assert.deepEqual([t.badge.text, t.state().status], [null, 'error']);
+});

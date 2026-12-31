@@ -103,6 +103,10 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
       await setState(tabId, result.score != null
         ? { ...seen, status: 'done', score: result.score }
         : { ...seen, status: 'error', code: result.code });
+    } catch (e) {
+      // Without this the icon would show "…" for good
+      if (isCurrent()) await setState(tabId, { ...await getState(tabId), url, status: 'error', isJob: false });
+      throw e;
     } finally {
       if (isCurrent()) runs.delete(tabId);
     }
@@ -115,9 +119,13 @@ export function createQuickScore({ chrome, readPage, requestScore, pollMs = POLL
 
   /** The next pass scores the tab again, still knowing the text it had. */
   async function restart(tabId) {
+    // A run in progress reads the live page anyway. Some sites rewrite their history all the time: starting over
+    // each time would never finish
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (tab && runs.get(tabId)?.url === tab.url) return;
     runs.set(tabId, { seen: runs.get(tabId)?.seen });
     const state = await getState(tabId);
-    if (state) await chrome.storage.session.set({ [stateKey(tabId)]: { ...state, score: undefined, status: 'loading' } });
+    if (state) await chrome.storage.session.set({ [stateKey(tabId)]: { ...state, status: 'loading' } });
   }
 
   async function onToggle(on) {
