@@ -15,6 +15,9 @@ test('only vacancies count as jobs', async () => {
     ['https://www.avito.ru/moskva/kvartiry/x_1234567890', '', false],
     ['https://www.superjob.ru/vakansii/x-12345678.html', '', true],
     ['https://www.superjob.ru/resume/x-12345678.html', '', false],
+    ['https://spb.hh.ru/vacancy/140630375?query=php', '', true],
+    ['https://hh.ru/search/vacancy?text=php', '', false],
+    ['https://hh.ru/resume/0123456789abcdef', '', false],
     ['https://habr.com/ru/articles/1/', '<p>How to write a JobPosting</p>', false],
     ['https://example.com/careers/php', posting, true],
   ]) assert.equal((await parse(url, html)).isJob, isJob, url);
