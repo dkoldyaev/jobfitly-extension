@@ -445,6 +445,8 @@ async function fetchTasks() {
 // Only one offscreen document may exist: concurrent callers (two quick clicks) share one creation
 let offscreenCreating = null;
 async function getOffscreenDocument() {
+  // The document is listed before its script listens to messages
+  if (offscreenCreating) return offscreenCreating;
   const existingContexts = await chrome.runtime.getContexts({
     contextTypes: ['OFFSCREEN_DOCUMENT'],
   });
